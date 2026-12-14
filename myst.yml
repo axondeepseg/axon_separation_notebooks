@@ -7,13 +7,22 @@ project:
   exclude:
     - venv/**
   toc:
-    - file: notebooks/01 - two_axons.ipynb
+    # The first entry is the home page, which the sidebar doesn't list: repeat it
+    - file: notebooks/01 - two_axons_ideal.ipynb
+    - file: notebooks/01 - two_axons_ideal.ipynb
+      title: 01 - Two axons ideal
     - file: notebooks/02 - two_axons_blob.ipynb
+      title: 02 - Two axons blob
     - file: notebooks/03 - thickness_estimate.ipynb
+      title: 03 - Thickness estimate
     - file: notebooks/04 - thickness_split.ipynb
+      title: 04 - Thickness split
     - file: notebooks/05 - curvature_regularize.ipynb
+      title: 05 - Curvature regularize
     - file: notebooks/06 - restore_single_owner.ipynb
+      title: 06 - Restore single owner
     - file: notebooks/07 - fiber_boundaries.ipynb
+      title: 07 - Fiber boundaries
 site:
   template: book-theme
   title: axon_separation_notebooks
