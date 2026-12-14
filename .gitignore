@@ -1,0 +1,11 @@
+_build/
+venv/
+.DS_Store
+.ipynb_checkpoints/
+__pycache__/
+
+# Written by the notebooks
+notebooks/two_axons/
+notebooks/two_axons_blob/
+notebooks/paint_disk.html
+*.log

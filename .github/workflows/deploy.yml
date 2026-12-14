@@ -1,0 +1,51 @@
+name: MyST GitHub Pages Deploy
+on:
+  push:
+    branches: [main]
+  # Build (without deploying) on pull requests
+  pull_request:
+  # Manual rebuild, e.g. after the AxonDeepSeg branch changes
+  workflow_dispatch:
+env:
+  # Path the website is served from, including CSS & JS assets
+  BASE_URL: /${{ github.event.repository.name }}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install AxonDeepSeg and Jupyter
+        run: pip install -r requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+      - name: Install MyST Markdown
+        run: npm install -g mystmd
+      # --execute runs the notebooks; --strict fails the build if one of them errors
+      - name: Run the notebooks and build the book
+        run: myst build --html --execute --strict
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./_build/html
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

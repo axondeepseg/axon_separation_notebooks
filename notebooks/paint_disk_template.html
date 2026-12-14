@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Paint with the disk</title>
+<style>
+  .pd { font-family: -apple-system, Helvetica, Arial, sans-serif; color: #222; }
+  .pd .bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 8px; }
+  .pd button { padding: 4px 10px; border: 1px solid #999; border-radius: 4px; background: #f4f4f4; cursor: pointer; }
+  .pd button.on { background: #333; color: #fff; }
+  .pd canvas { border: 1px solid #ccc; cursor: crosshair; touch-action: none; max-width: 100%; height: auto; box-sizing: border-box; }
+  .pd .stats { font-size: 14px; margin-top: 6px; min-height: 2.6em; }
+  .pd .legend span { display: inline-block; width: 12px; height: 12px; margin: 0 4px -2px 10px; }
+</style>
+</head>
+<body>
+<div class="pd" id="__ID__">
+  <div class="bar">
+    <span>Fiber:</span><span class="fibers"></span>
+    <label>disk radius = <input class="kappa" type="range" min="0.2" max="1.2" step="0.05" value="0.8">
+      <b class="kval">0.80</b> &times; thickness = <b class="rval"></b> px</label>
+    <button class="all">paint everything reachable</button>
+    <button class="reveal">show unreachable</button>
+    <button class="clear">clear</button>
+  </div>
+  <canvas></canvas>
+  <div class="legend">
+    <span style="background:#2d5a2d"></span>fiber, not painted
+    <span style="background:#5fd35f"></span>painted
+    <span style="background:#ff3030"></span>unreachable (no disk fits)
+    <span style="background:#555"></span>other fiber
+    <span style="border:2px solid #ffd400; border-radius:50%; width:10px; height:10px"></span>disk (stays fully inside the fiber)
+  </div>
+  <div class="stats"></div>
+</div>
+<script>
+(function () {
+  const D = __DATA__;
+  const root = document.getElementById("__ID__");
+  const S = D.scale, H = D.h, W = D.w;
+  const cv = root.querySelector("canvas"), ctx = cv.getContext("2d");
+  cv.width = W * S; cv.height = H * S;
+  let f = 0, kappa = 0.8, r, painted, reachable, centres, reveal = false, mouse = null, down = false;
+
+  function setup() {
+    const F = D.fibers[f];
+    r = Math.max(kappa * F.thickness, 1);
+    painted = new Uint8Array(H * W);
+    centres = [];
+    for (let i = 0; i < H * W; i++) if (F.edt[i] > r) centres.push(i);
+    reachable = new Uint8Array(H * W);
+    const R = Math.ceil(r);
+    for (const c of centres) {
+      const cy = Math.floor(c / W), cx = c % W;
+      for (let y = Math.max(cy - R, 0); y <= Math.min(cy + R, H - 1); y++)
+        for (let x = Math.max(cx - R, 0); x <= Math.min(cx + R, W - 1); x++)
+          if ((y - cy) ** 2 + (x - cx) ** 2 <= r * r) reachable[y * W + x] = 1;
+    }
+    root.querySelector(".rval").textContent = r.toFixed(1);
+    root.querySelector(".kval").textContent = kappa.toFixed(2);
+    root.querySelectorAll(".fibers button").forEach((b, i) => b.classList.toggle("on", i === f));
+    draw();
+  }
+
+  function snap(mx, my) {
+    let best = -1, bd = Infinity;
+    for (const c of centres) {
+      const d = (Math.floor(c / W) - my) ** 2 + (c % W - mx) ** 2;
+      if (d < bd) { bd = d; best = c; }
+    }
+    return best < 0 ? null : [best % W, Math.floor(best / W)];
+  }
+
+  function paintAt(cx, cy) {
+    const R = Math.ceil(r);
+    for (let y = Math.max(cy - R, 0); y <= Math.min(cy + R, H - 1); y++)
+      for (let x = Math.max(cx - R, 0); x <= Math.min(cx + R, W - 1); x++)
+        if ((y - cy) ** 2 + (x - cx) ** 2 <= r * r) painted[y * W + x] = 1;
+  }
+
+  function draw() {
+    const F = D.fibers[f], img = ctx.createImageData(W * S, H * S);
+    let nOwn = 0, nPainted = 0, nUnreach = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, lab = D.labels[i];
+      let c;
+      if (lab === F.label) {
+        nOwn++; nPainted += painted[i]; nUnreach += !reachable[i];
+        const ax = D.axon[i];
+        if (painted[i]) c = ax ? [184, 240, 184] : [95, 211, 95];
+        else if (reveal && !reachable[i]) c = [255, 48, 48];
+        else c = ax ? [70, 110, 70] : [45, 90, 45];
+      } else if (lab > 0) c = [85, 85, 85];
+      else c = [0, 0, 0];
+      for (let sy = 0; sy < S; sy++) for (let sx = 0; sx < S; sx++) {
+        const p = ((y * S + sy) * W * S + x * S + sx) * 4;
+        img.data[p] = c[0]; img.data[p + 1] = c[1]; img.data[p + 2] = c[2]; img.data[p + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    let msg = "";
+    if (mouse) {
+      const s = snap(mouse[0], mouse[1]);
+      if (s) {
+        const [cx, cy] = s, px = (cx + 0.5) * S, py = (cy + 0.5) * S;
+        if (Math.hypot(cx - mouse[0], cy - mouse[1]) > 0.5)
+          msg = "The disk can't be centred under the cursor: it wouldn't fit inside the fiber. It stays at the closest spot where it fits.";
+        ctx.lineWidth = 2; ctx.strokeStyle = "#ffd400"; ctx.beginPath();
+        ctx.arc(px, py, r * S, 0, 2 * Math.PI); ctx.stroke();
+        ctx.fillStyle = "#ffd400"; ctx.beginPath(); ctx.arc(px, py, 3, 0, 2 * Math.PI); ctx.fill();
+      }
+    }
+    root.querySelector(".stats").innerHTML =
+      `fiber ${F.label}: painted <b>${nPainted}</b> of ${nOwn} px &middot; ` +
+      `never reachable with this disk: <b>${nUnreach}</b> px` + (msg ? `<br>${msg}` : "");
+  }
+
+  function pos(e) {
+    const b = cv.getBoundingClientRect();
+    return [Math.floor((e.clientX - b.left) * cv.width / b.width / S),
+            Math.floor((e.clientY - b.top) * cv.height / b.height / S)];
+  }
+  cv.addEventListener("pointermove", e => {
+    mouse = pos(e);
+    if (down) { const s = snap(mouse[0], mouse[1]); if (s) paintAt(s[0], s[1]); }
+    draw();
+  });
+  cv.addEventListener("pointerdown", e => {
+    down = true; cv.setPointerCapture(e.pointerId); mouse = pos(e);
+    const s = snap(mouse[0], mouse[1]); if (s) paintAt(s[0], s[1]); draw();
+  });
+  cv.addEventListener("pointerup", () => { down = false; });
+  cv.addEventListener("pointerleave", () => { mouse = null; draw(); });
+
+  const fb = root.querySelector(".fibers");
+  D.fibers.forEach((F, i) => {
+    const b = document.createElement("button");
+    b.textContent = `${F.label} (t = ${F.thickness.toFixed(1)} px)`;
+    b.onclick = () => { f = i; setup(); };
+    fb.appendChild(b);
+  });
+  root.querySelector(".kappa").oninput = e => { kappa = +e.target.value; setup(); };
+  root.querySelector(".all").onclick = () => { for (const c of centres) paintAt(c % W, Math.floor(c / W)); draw(); };
+  root.querySelector(".reveal").onclick = e => { reveal = !reveal; e.target.classList.toggle("on", reveal); draw(); };
+  root.querySelector(".clear").onclick = () => { painted.fill(0); draw(); };
+  setup();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# CPU-only PyTorch on Linux (AxonDeepSeg depends on torch; these notebooks never run a model)
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+# AxonDeepSeg, from the branch with the new myelin split (axondeepseg/axondeepseg#1016).
+# Point this at a release once the pull request is merged.
+AxonDeepSeg @ git+https://github.com/axondeepseg/axondeepseg.git@mb/watershed
+
+ipykernel
+jupyter-server
