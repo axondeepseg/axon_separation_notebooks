@@ -1,35 +1,21 @@
-# See docs at: https://mystmd.org/guide/frontmatter
 version: 1
 project:
-  title: Axon separation notebooks
-  description: How AxonDeepSeg splits fused myelin between touching fibers, one step at a time
+  title: axon_separation_notebooks
   github: https://github.com/axondeepseg/axon_separation_notebooks
-  license:
-    code: MIT
-  keywords:
-    - axon
-    - myelin
-    - segmentation
   settings:
     output_stderr: remove
   exclude:
-    - README.md
     - venv/**
   toc:
-    - file: index.md
-    - title: The problem
-      children:
-        - file: notebooks/01 - two_axons.ipynb
-        - file: notebooks/02 - two_axons_blob.ipynb
-    - title: The algorithm
-      children:
-        - file: notebooks/03 - thickness_estimate.ipynb
-        - file: notebooks/04 - thickness_split.ipynb
-        - file: notebooks/05 - curvature_regularize.ipynb
-        - file: notebooks/06 - restore_single_owner.ipynb
-        - file: notebooks/07 - fiber_boundaries.ipynb
+    - file: notebooks/01 - two_axons.ipynb
+    - file: notebooks/02 - two_axons_blob.ipynb
+    - file: notebooks/03 - thickness_estimate.ipynb
+    - file: notebooks/04 - thickness_split.ipynb
+    - file: notebooks/05 - curvature_regularize.ipynb
+    - file: notebooks/06 - restore_single_owner.ipynb
+    - file: notebooks/07 - fiber_boundaries.ipynb
 site:
   template: book-theme
-  title: Axon separation notebooks
+  title: axon_separation_notebooks
   options:
-    logo_text: Axon separation notebooks
+    logo_text: axon_separation_notebooks
