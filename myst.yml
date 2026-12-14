@@ -23,6 +23,8 @@ project:
       title: 06 - Restore single owner
     - file: notebooks/07 - fiber_boundaries.ipynb
       title: 07 - Fiber boundaries
+    - file: notebooks/appendix - paint_disk.ipynb
+      title: Appendix - Paint disk
 site:
   template: book-theme
   title: axon_separation_notebooks
